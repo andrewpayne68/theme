@@ -27,6 +27,7 @@ It:
 | Translucent Windows | 1.8.2 | Blur (AccentBlurBehind) 00000000, Notepad excluded |
 | Windows 11 Start Menu Styler | 1.8 | TranslucentStartMenu |
 | Windows 11 Notification Center Styler | 1.8 | TranslucentShell |
+| Windows 11 Settings Styler | 1.2.1 | OLED_variant_SystemAscent |
 
 ## Uninstall
 
@@ -34,7 +35,7 @@ It:
 irm https://andrewpayne68.github.io/theme/uninstall | iex
 ```
 
-It removes the five mods, turns Windows transparency effects back on and restarts Windows Explorer. Windhawk is uninstalled too, unless you have other Windhawk mods installed. Dark mode is left as it is, and TranslucentTB isn't reinstalled.
+It removes the six mods, turns Windows transparency effects back on and restarts Windows Explorer. Windhawk is uninstalled too, unless you have other Windhawk mods installed. Dark mode is left as it is, and TranslucentTB isn't reinstalled.
 
 The installer script is `index.html` and the uninstaller is `uninstall/index.html` (plain PowerShell, served by GitHub Pages).
 Mods are by their respective authors from the [Windhawk mods repository](https://github.com/ramensoftware/windhawk-mods).

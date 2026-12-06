@@ -1,10 +1,10 @@
 # OLED Black Windows Theme for Windows 11 (26H2)
 # Usage (PowerShell):  irm https://andrewpayne68.github.io/theme | iex
 # Uninstall:           irm https://andrewpayne68.github.io/theme/uninstall | iex
-# Sets dark mode, turns off Windows transparency effects, removes TranslucentTB if present, then installs Windhawk and five mods with saved settings:
+# Sets dark mode, turns off Windows transparency effects, removes TranslucentTB if present, then installs Windhawk and six mods with saved settings:
 #   Taskbar Styler (SimplyTransparent), File Explorer Styler (Translucent Explorer11),
 #   Translucent Windows, Start Menu Styler (TranslucentStartMenu),
-#   Notification Center Styler (TranslucentShell).
+#   Notification Center Styler (TranslucentShell), Settings Styler (OLED_variant_SystemAscent).
 
 & {
     $ErrorActionPreference = 'Stop'
@@ -57,11 +57,13 @@
         'Mods/64/windhawk-mod-shim.dll',
         'Mods/64/windows-11-file-explorer-styler_1.7.2_920650.dll',
         'Mods/64/windows-11-notification-center-styler_1.8_671083.dll',
+        'Mods/64/windows-11-settings-styler_1.2.1_743545.dll',
         'Mods/64/windows-11-start-menu-styler_1.8_585563.dll',
         'Mods/64/windows-11-taskbar-styler_1.11.2_269021.dll',
         'ModsSource/translucent-windows.wh.cpp',
         'ModsSource/windows-11-file-explorer-styler.wh.cpp',
         'ModsSource/windows-11-notification-center-styler.wh.cpp',
+        'ModsSource/windows-11-settings-styler.wh.cpp',
         'ModsSource/windows-11-start-menu-styler.wh.cpp',
         'ModsSource/windows-11-taskbar-styler.wh.cpp'
     )
