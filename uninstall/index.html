@@ -74,14 +74,12 @@
         }
     }
 
-    # 4. Restart Explorer so the taskbar and File Explorer go back to normal
-    Stop-Process -Name explorer -Force
-    Write-Host 'Done.' -ForegroundColor Green
+    # 4. Restart Windows Explorer so the taskbar and File Explorer go back to normal.
+    # Windows starts Explorer again on its own; start it only if it hasn't come back.
+    Write-Host 'Restarting Windows Explorer to remove the theme...' -ForegroundColor Yellow
+    Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
+    for ($i = 0; $i -lt 10 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
 
-    # 5. Restart (needed for every change to go)
-    Write-Host ''
-    Write-Host 'For the theme to be removed, the system must be rebooted.' -ForegroundColor Yellow
-    $answer = Read-Host 'Restart now? (y/N)'
-    if ($answer -match '^(y|yes)$') { Restart-Computer -Force }
-    else { Write-Host 'Restart later to finish removing the theme.' -ForegroundColor Yellow }
+    Write-Host 'Done.' -ForegroundColor Green
 }

@@ -103,18 +103,18 @@
     $reg = Start-Process reg.exe -ArgumentList 'import', "`"$(Join-Path $tmp 'windhawk-mods.reg')`"" -Wait -PassThru -WindowStyle Hidden
     if ($reg.ExitCode -ne 0) { Write-Warning 'Importing settings failed.'; return }
 
-    # 4. Start Windhawk and restart Explorer
+    # 4. Start Windhawk
     Start-Service Windhawk
     Start-Process $exe
-    Stop-Process -Name explorer -Force
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+
+    # 5. Restart Windows Explorer so the new theme is applied.
+    # Windows starts Explorer again on its own; start it only if it hasn't come back.
+    Write-Host 'Restarting Windows Explorer to apply the new theme...' -ForegroundColor Yellow
+    Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
+    for ($i = 0; $i -lt 10 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+
     Write-Host 'Done.' -ForegroundColor Green
     Write-Host "To remove the theme later:  irm $base/uninstall | iex"
-
-    # 5. Restart (needed for every change to show)
-    Write-Host ''
-    Write-Host 'For the new theme to be applied, the system must be rebooted.' -ForegroundColor Yellow
-    $answer = Read-Host 'Restart now? (y/N)'
-    if ($answer -match '^(y|yes)$') { Restart-Computer -Force }
-    else { Write-Host 'Restart later to finish applying the theme.' -ForegroundColor Yellow }
 }
