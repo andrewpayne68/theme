@@ -1,5 +1,6 @@
 # OLED Black Windows Theme for Windows 11 (26H2)
 # Usage (PowerShell):  irm https://andrewpayne68.github.io/theme | iex
+# Uninstall:           irm https://andrewpayne68.github.io/theme/uninstall | iex
 # Sets dark mode, turns off Windows transparency effects, removes TranslucentTB if present, then installs Windhawk and five mods with saved settings:
 #   Taskbar Styler (SimplyTransparent), File Explorer Styler (Translucent Explorer11),
 #   Translucent Windows, Start Menu Styler (TranslucentStartMenu),
@@ -102,4 +103,5 @@
     Stop-Process -Name explorer -Force
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host 'Done. If anything looks unchanged, sign out and back in.' -ForegroundColor Green
+    Write-Host "To remove the theme later:  irm $base/uninstall | iex"
 }

@@ -1,0 +1,74 @@
+# OLED Black Windows Theme for Windows 11 (26H2) - uninstaller
+# Usage (PowerShell):  irm https://andrewpayne68.github.io/theme/uninstall | iex
+# Removes the theme's five Windhawk mods and turns Windows transparency effects back on.
+# Windhawk itself is uninstalled too, unless you have other Windhawk mods installed.
+# Dark mode is left as it is.
+
+& {
+    $ErrorActionPreference = 'Stop'
+    $self = 'https://andrewpayne68.github.io/theme/uninstall'
+
+    # Turn Windows transparency effects back on (the Windows default).
+    # Done before elevating so it applies to the signed-in user.
+    Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -Value 1 -Type DWord
+
+    # Relaunch elevated if needed
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (-not $isAdmin) {
+        Write-Host 'Asking for administrator rights...'
+        Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "irm $self | iex"
+        return
+    }
+
+    $exe = "$env:ProgramFiles\Windhawk\windhawk.exe"
+    $modsKey = 'HKLM:\SOFTWARE\Windhawk\Engine\Mods'
+    $data = Join-Path $env:ProgramData 'Windhawk'
+    $themeMods = @(
+        'windows-11-taskbar-styler',
+        'windows-11-file-explorer-styler',
+        'translucent-windows',
+        'windows-11-start-menu-styler',
+        'windows-11-notification-center-styler'
+    )
+
+    if (-not (Test-Path $exe)) {
+        Write-Host 'Windhawk is not installed; nothing else to remove.'
+    } else {
+        # 1. Stop Windhawk
+        Write-Host 'Stopping Windhawk...'
+        Get-Process windhawk -ErrorAction SilentlyContinue | Stop-Process -Force
+        Stop-Service Windhawk -ErrorAction SilentlyContinue
+
+        # 2. Remove the theme's mods (settings, compiled files and source)
+        foreach ($id in $themeMods) {
+            $key = Join-Path $modsKey $id
+            if (-not (Test-Path $key)) { continue }
+            Write-Host "Removing mod: $id"
+            $lib = (Get-ItemProperty $key -ErrorAction SilentlyContinue).LibraryFileName
+            if ($lib) {
+                foreach ($arch in '32', '64', 'arm64') {
+                    Remove-Item (Join-Path $data "Engine\Mods\$arch\$lib") -Force -ErrorAction SilentlyContinue
+                }
+            }
+            Remove-Item (Join-Path $data "ModsSource\$id.wh.cpp") -Force -ErrorAction SilentlyContinue
+            Remove-Item $key -Recurse -Force
+        }
+
+        # 3. Uninstall Windhawk unless other mods are still installed
+        $others = @(Get-ChildItem $modsKey -ErrorAction SilentlyContinue)
+        if ($others.Count -gt 0) {
+            Write-Host "Keeping Windhawk: other mods are installed ($($others.PSChildName -join ', '))."
+            Start-Service Windhawk
+            Start-Process $exe
+        } else {
+            Write-Host 'Uninstalling Windhawk...'
+            Start-Process "$env:ProgramFiles\Windhawk\uninstall.exe" -ArgumentList '/S' -Wait
+            for ($i = 0; $i -lt 30 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 2 }
+            if (Test-Path $exe) { Write-Warning 'Windhawk is still installed. Remove it from Settings > Apps > Installed apps.' }
+        }
+    }
+
+    # 4. Restart Explorer so the taskbar and File Explorer go back to normal
+    Stop-Process -Name explorer -Force
+    Write-Host 'Done. Sign out and back in if anything still looks themed.' -ForegroundColor Green
+}

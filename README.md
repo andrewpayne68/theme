@@ -28,5 +28,13 @@ It:
 | Windows 11 Start Menu Styler | 1.8 | TranslucentStartMenu |
 | Windows 11 Notification Center Styler | 1.8 | TranslucentShell |
 
-The installer script is `index.html` (plain PowerShell, served by GitHub Pages).
+## Uninstall
+
+```powershell
+irm https://andrewpayne68.github.io/theme/uninstall | iex
+```
+
+It removes the five mods, turns Windows transparency effects back on and restarts Explorer. Windhawk is uninstalled too, unless you have other Windhawk mods installed. Dark mode is left as it is, and TranslucentTB isn't reinstalled.
+
+The installer script is `index.html` and the uninstaller is `uninstall/index.html` (plain PowerShell, served by GitHub Pages).
 Mods are by their respective authors from the [Windhawk mods repository](https://github.com/ramensoftware/windhawk-mods).
