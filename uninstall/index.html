@@ -65,7 +65,7 @@
         if ($others.Count -gt 0) {
             Write-Host "Keeping Windhawk: other mods are installed ($($others.PSChildName -join ', '))."
             Start-Service Windhawk
-            Start-Process $exe
+            Start-Process $exe -ArgumentList '-tray-only'
         } else {
             Write-Host 'Uninstalling Windhawk...'
             Start-Process "$env:ProgramFiles\Windhawk\uninstall.exe" -ArgumentList '/S' -Wait

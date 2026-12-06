@@ -103,9 +103,10 @@
     $reg = Start-Process reg.exe -ArgumentList 'import', "`"$(Join-Path $tmp 'windhawk-mods.reg')`"" -Wait -PassThru -WindowStyle Hidden
     if ($reg.ExitCode -ne 0) { Write-Warning 'Importing settings failed.'; return }
 
-    # 4. Start Windhawk
+    # 4. Start Windhawk. The service applies the mods; only the tray icon is started,
+    # not the Windhawk window (open it from the tray or Start menu when needed).
     Start-Service Windhawk
-    Start-Process $exe
+    Start-Process $exe -ArgumentList '-tray-only'
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
     # 5. Restart Windows Explorer so the new theme is applied.
