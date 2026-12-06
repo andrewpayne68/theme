@@ -15,9 +15,10 @@ irm https://andrewpayne68.github.io/theme | iex
 It:
 
 1. Turns **off** Windows transparency effects (Settings → Personalisation → Colours → Transparency effects). The theme only works with this off.
-2. Asks for admin rights.
-3. Installs Windhawk if needed (via winget).
-4. Adds these mods with saved settings, then restarts Explorer:
+2. Uninstalls **TranslucentTB** (Microsoft Store) if it's installed, because it conflicts with the taskbar transparency.
+3. Asks for admin rights.
+4. Installs Windhawk if needed (via winget).
+5. Adds these mods with saved settings, then restarts Explorer:
 
 | Mod | Version | Settings |
 |---|---|---|

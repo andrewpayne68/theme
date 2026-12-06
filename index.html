@@ -1,6 +1,6 @@
 # OLED Black Windows Theme for Windows 11 (26H2)
 # Usage (PowerShell):  irm https://andrewpayne68.github.io/theme | iex
-# Turns off Windows transparency effects, then installs Windhawk and five mods with saved settings:
+# Turns off Windows transparency effects, removes TranslucentTB if present, then installs Windhawk and five mods with saved settings:
 #   Taskbar Styler (SimplyTransparent), File Explorer Styler (Translucent Explorer11),
 #   Translucent Windows, Start Menu Styler (TranslucentStartMenu),
 #   Notification Center Styler (TranslucentShell).
@@ -14,6 +14,15 @@
     # (Settings > Personalisation > Colours > Transparency effects).
     # Done before elevating so it applies to the signed-in user.
     Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -Value 0 -Type DWord
+
+    # TranslucentTB (Microsoft Store) conflicts with the Taskbar Styler: uninstall it.
+    # Done before elevating so it removes the signed-in user's copy.
+    $ttb = Get-AppxPackage -Name '*TranslucentTB*' -ErrorAction SilentlyContinue
+    if ($ttb) {
+        Write-Host 'Removing TranslucentTB (conflicts with taskbar transparency)...'
+        Get-Process TranslucentTB -ErrorAction SilentlyContinue | Stop-Process -Force
+        $ttb | Remove-AppxPackage
+    }
 
     # Relaunch elevated if needed
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
