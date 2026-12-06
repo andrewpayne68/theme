@@ -2,6 +2,8 @@
 
 One-line installer for my Windhawk setup on Windows 11 (x64).
 
+![OLED-black File Explorer with this theme](screenshot.png)
+
 ```powershell
 irm https://andrewpayne68.github.io/theme | iex
 ```
