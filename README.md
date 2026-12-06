@@ -14,7 +14,7 @@ irm https://andrewpayne68.github.io/theme | iex
 
 It:
 
-1. Turns **off** Windows transparency effects (Settings → Personalisation → Colours → Transparency effects). The theme only works with this off.
+1. Sets Windows and apps to **Dark** mode, and turns **off** Windows transparency effects (Settings → Personalisation → Colours). The theme only works with transparency effects off.
 2. Uninstalls **TranslucentTB** (Microsoft Store) if it's installed, because it conflicts with the taskbar transparency.
 3. Asks for admin rights.
 4. Installs Windhawk if needed (via winget).
@@ -27,8 +27,6 @@ It:
 | Translucent Windows | 1.8.2 | Blur (AccentBlurBehind) 00000000, Notepad excluded |
 | Windows 11 Start Menu Styler | 1.8 | TranslucentStartMenu |
 | Windows 11 Notification Center Styler | 1.8 | TranslucentShell |
-
-Use Dark mode (Settings → Personalisation → Colours → Choose your mode) for the full effect.
 
 The installer script is `index.html` (plain PowerShell, served by GitHub Pages).
 Mods are by their respective authors from the [Windhawk mods repository](https://github.com/ramensoftware/windhawk-mods).
