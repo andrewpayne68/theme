@@ -18,7 +18,7 @@ It:
 2. Uninstalls **TranslucentTB** (Microsoft Store) if it's installed, because it conflicts with the taskbar transparency.
 3. Asks for admin rights.
 4. Installs Windhawk if needed (via winget).
-5. Adds these mods with saved settings, then restarts Explorer:
+5. Adds these mods with saved settings, restarts Explorer, then offers to restart Windows (a restart is needed for everything to take effect):
 
 | Mod | Version | Settings |
 |---|---|---|
@@ -34,7 +34,7 @@ It:
 irm https://andrewpayne68.github.io/theme/uninstall | iex
 ```
 
-It removes the five mods, turns Windows transparency effects back on and restarts Explorer. Windhawk is uninstalled too, unless you have other Windhawk mods installed. Dark mode is left as it is, and TranslucentTB isn't reinstalled.
+It removes the five mods, turns Windows transparency effects back on, restarts Explorer and offers to restart Windows. Windhawk is uninstalled too, unless you have other Windhawk mods installed. Dark mode is left as it is, and TranslucentTB isn't reinstalled.
 
 The installer script is `index.html` and the uninstaller is `uninstall/index.html` (plain PowerShell, served by GitHub Pages).
 Mods are by their respective authors from the [Windhawk mods repository](https://github.com/ramensoftware/windhawk-mods).

@@ -102,6 +102,11 @@
     Start-Process $exe
     Stop-Process -Name explorer -Force
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host 'Done. If anything looks unchanged, sign out and back in.' -ForegroundColor Green
+    Write-Host 'Done. Windows needs a restart for the theme to take full effect.' -ForegroundColor Green
     Write-Host "To remove the theme later:  irm $base/uninstall | iex"
+
+    # 5. Restart (needed for every change to show)
+    $answer = Read-Host 'Restart now? (y/N)'
+    if ($answer -match '^(y|yes)$') { Restart-Computer -Force }
+    else { Write-Host 'Restart later to finish applying the theme.' -ForegroundColor Yellow }
 }
