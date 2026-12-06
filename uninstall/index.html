@@ -8,6 +8,12 @@
     $ErrorActionPreference = 'Stop'
     $self = 'https://andrewpayne68.github.io/theme/uninstall'
 
+    # Confirm first. The elevated relaunch sets OLED_THEME_CONFIRMED so it isn't asked twice.
+    if ($env:OLED_THEME_CONFIRMED -ne '1') {
+        $answer = Read-Host 'This will uninstall OLED Black Windows Theme for Windows 11, continue (y/N)'
+        if ($answer -notmatch '^(y|yes)$') { Write-Host 'Cancelled. Nothing was changed.'; return }
+    }
+
     # Turn Windows transparency effects back on (the Windows default).
     # Done before elevating so it applies to the signed-in user.
     Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -Value 1 -Type DWord
@@ -16,7 +22,7 @@
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $isAdmin) {
         Write-Host 'Asking for administrator rights...'
-        Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "irm $self | iex"
+        Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "`$env:OLED_THEME_CONFIRMED='1'; irm $self | iex"
         return
     }
 
