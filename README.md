@@ -37,5 +37,17 @@ irm https://andrewpayne68.github.io/theme/uninstall | iex
 
 It removes the six mods, turns Windows transparency effects back on and restarts Windows Explorer. Windhawk is uninstalled too, unless you have other Windhawk mods installed. Dark mode is left as it is, and TranslucentTB isn't reinstalled.
 
+## Pitch Black Theme (registry only, no Windhawk)
+
+A separate, simpler option: AveYo's *Pitch Black Theme with Gray Accent* registry preset ([reg/pitch-black-theme.reg](reg/pitch-black-theme.reg)). It makes the accent, title bars, Start, taskbar and Action Center black with grey highlights, sets dark mode and turns transparency off, for your account and the sign-in screen.
+
+```powershell
+irm https://andrewpayne68.github.io/theme/reg | iex
+```
+
+Choose **A** to apply or **U** to undo. Apply saves your current settings first, and Undo puts them back (or Windows defaults if nothing was saved). Both restart Windows Explorer at the end; the sign-in screen part needs admin rights.
+
+> **Warning:** if the OLED Black Windows Theme above is installed, remove it first (`irm https://andrewpayne68.github.io/theme/uninstall | iex`) before applying this one.
+
 The installer script is `index.html` and the uninstaller is `uninstall/index.html` (plain PowerShell, served by GitHub Pages).
 Mods are by their respective authors from the [Windhawk mods repository](https://github.com/ramensoftware/windhawk-mods).

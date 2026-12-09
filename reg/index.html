@@ -1,0 +1,174 @@
+# Pitch Black Theme with Gray Accent (registry preset by AveYo, revised 2026.05.15)
+# Usage (PowerShell):  irm https://andrewpayne68.github.io/theme/reg | iex
+# Choose Apply or Undo. Apply saves your current values first, so Undo puts them back.
+# Black accent, title bars, Start, taskbar and Action Center; grey highlights; dark mode; transparency off.
+# Covers your account and the sign-in screen (HKEY_USERS\.DEFAULT, needs admin).
+# The original preset is reg/pitch-black-theme.reg.
+
+& {
+    $ErrorActionPreference = 'Stop'
+    $self = 'https://andrewpayne68.github.io/theme/reg'
+    $black = 0xff000000   # DWORD ff000000
+
+    $accent = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Accent'
+    $colors = 'Control Panel\Colors'
+    $dwm = 'SOFTWARE\Microsoft\Windows\DWM'
+    $personalize = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+
+    # The preset's values
+    $theme = @(
+        @{ Key = $accent; Name = 'AccentColorMenu'; Kind = 'DWord'; Data = $black }
+        @{ Key = $accent; Name = 'StartColorMenu'; Kind = 'DWord'; Data = $black }
+        @{ Key = $accent; Name = 'AccentPalette'; Kind = 'Binary'; Data = [byte[]](
+            0xb0, 0xb2, 0xb4, 0xff,   # accent hover
+            0xcc, 0xce, 0xd0, 0xff,   # accent
+            0x00, 0x00, 0x00, 0xff,   # active title bar and border
+            0x90, 0x92, 0x94, 0xff,   # Settings icons
+            0x00, 0x00, 0x00, 0xff,   # Start and Action Center background
+            0x00, 0x00, 0x00, 0xff,   # taskbar front
+            0x00, 0x00, 0x00, 0xff,   # taskbar background
+            0x00, 0x00, 0x00, 0xff) } # unused
+        @{ Key = $colors; Name = 'HotTrackingColor'; Kind = 'String'; Data = '144 146 148' }
+        @{ Key = $colors; Name = 'Hilight'; Kind = 'String'; Data = '84 86 88' }
+        @{ Key = $colors; Name = 'MenuHilight'; Kind = 'String'; Data = '204 206 208' }
+        @{ Key = $dwm; Name = 'ColorPrevalence'; Kind = 'DWord'; Data = 1 }
+        @{ Key = $dwm; Name = 'AccentColor'; Kind = 'DWord'; Data = $black }
+        @{ Key = $dwm; Name = 'AccentColorInactive'; Kind = 'DWord'; Data = $black }
+        @{ Key = $personalize; Name = 'ColorPrevalence'; Kind = 'DWord'; Data = 1 }
+        @{ Key = $personalize; Name = 'AppsUseLightTheme'; Kind = 'DWord'; Data = 0 }
+        @{ Key = $personalize; Name = 'SystemUsesLightTheme'; Kind = 'DWord'; Data = 0 }
+        @{ Key = $personalize; Name = 'EnabledBlurBehind'; Kind = 'DWord'; Data = 0 }
+        @{ Key = $personalize; Name = 'EnableTransparency'; Kind = 'DWord'; Data = 0 }
+    )
+
+    # Used by Undo only if there is no saved copy: Windows defaults ($null = remove the value).
+    # Dark mode is left as it is.
+    $defaults = @(
+        @{ Key = $accent; Name = 'AccentColorMenu'; Data = $null }
+        @{ Key = $accent; Name = 'StartColorMenu'; Data = $null }
+        @{ Key = $accent; Name = 'AccentPalette'; Data = $null }
+        @{ Key = $colors; Name = 'HotTrackingColor'; Kind = 'String'; Data = '0 102 204' }
+        @{ Key = $colors; Name = 'Hilight'; Kind = 'String'; Data = '0 120 215' }
+        @{ Key = $colors; Name = 'MenuHilight'; Kind = 'String'; Data = '0 120 215' }
+        @{ Key = $dwm; Name = 'ColorPrevalence'; Kind = 'DWord'; Data = 0 }
+        @{ Key = $dwm; Name = 'AccentColor'; Data = $null }
+        @{ Key = $dwm; Name = 'AccentColorInactive'; Data = $null }
+        @{ Key = $personalize; Name = 'ColorPrevalence'; Kind = 'DWord'; Data = 0 }
+        @{ Key = $personalize; Name = 'EnabledBlurBehind'; Data = $null }
+        @{ Key = $personalize; Name = 'EnableTransparency'; Kind = 'DWord'; Data = 1 }
+    )
+
+    function Open-Root([string]$scope) {
+        if ($scope -eq 'user') { [Microsoft.Win32.Registry]::CurrentUser }
+        else { [Microsoft.Win32.Registry]::Users.OpenSubKey('.DEFAULT', $true) }
+    }
+
+    function Get-BackupPath([string]$scope) {
+        if ($scope -eq 'user') { Join-Path $env:LOCALAPPDATA 'PitchBlackTheme\backup-user.json' }
+        else { Join-Path $env:ProgramData 'PitchBlackTheme\backup-signin.json' }
+    }
+
+    # Write a list of values: Data $null removes the value
+    function Set-Values([string]$scope, $list) {
+        $root = Open-Root $scope
+        foreach ($v in $list) {
+            $k = $root.CreateSubKey($v.Key)
+            if ($null -eq $v.Data) { $k.DeleteValue($v.Name, $false) }
+            else {
+                $kind = [Microsoft.Win32.RegistryValueKind]$v.Kind
+                # (if/else, not switch: switch would unroll the byte array)
+                if ($kind -eq 'DWord') { $k.SetValue($v.Name, [int]$v.Data, $kind) }
+                elseif ($kind -eq 'QWord') { $k.SetValue($v.Name, [long]$v.Data, $kind) }
+                elseif ($kind -eq 'Binary') { $k.SetValue($v.Name, [byte[]]@($v.Data), $kind) }
+                elseif ($kind -eq 'MultiString') { $k.SetValue($v.Name, [string[]]@($v.Data), $kind) }
+                else { $k.SetValue($v.Name, [string]$v.Data, $kind) }
+            }
+            $k.Close()
+        }
+    }
+
+    # Save the current values (once: applying twice keeps the first, original copy)
+    function Save-Values([string]$scope) {
+        $path = Get-BackupPath $scope
+        if (Test-Path $path) { return }
+        $root = Open-Root $scope
+        $saved = foreach ($v in $theme) {
+            $k = $root.OpenSubKey($v.Key)
+            $item = @{ Key = $v.Key; Name = $v.Name; Data = $null }
+            if ($k) {
+                $val = $k.GetValue($v.Name, $null, 'DoNotExpandEnvironmentNames')
+                if ($null -ne $val) {
+                    $item.Kind = $k.GetValueKind($v.Name).ToString()
+                    $item.Data = if ($val -is [byte[]]) { [int[]]$val } else { $val }
+                }
+                $k.Close()
+            }
+            $item
+        }
+        New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+        ConvertTo-Json @($saved) -Depth 4 | Set-Content $path -Encoding UTF8
+    }
+
+    function Invoke-Action([string]$action, [string]$scope) {
+        if ($action -eq 'apply') {
+            Save-Values $scope
+            Set-Values $scope $theme
+        } else {
+            $path = Get-BackupPath $scope
+            if (Test-Path $path) {
+                # Not piped: PowerShell 5.1 would pass the whole array as one item
+                $saved = ConvertFrom-Json (Get-Content $path -Raw)
+                Set-Values $scope $saved
+                Remove-Item $path -Force
+            } else {
+                Set-Values $scope $defaults
+            }
+        }
+    }
+
+    # Elevated helper run: only the sign-in screen (HKEY_USERS\.DEFAULT) part
+    if ($env:PITCH_BLACK_ACTION) {
+        Invoke-Action $env:PITCH_BLACK_ACTION 'signin'
+        return
+    }
+
+    $answer = Read-Host 'Pitch Black Theme: [A]pply, [U]ndo, or anything else to cancel'
+    $action = switch -Regex ($answer) { '^(a|apply)$' { 'apply' } '^(u|undo)$' { 'undo' } default { $null } }
+    if (-not $action) { Write-Host 'Cancelled. Nothing was changed.'; return }
+
+    if ($action -eq 'apply') {
+        Write-Host ''
+        Write-Warning 'If the OLED Black Windows Theme is installed, remove it first before applying this theme:'
+        Write-Host '    irm https://andrewpayne68.github.io/theme/uninstall | iex'
+        $oledMods = 'windows-11-taskbar-styler', 'windows-11-file-explorer-styler', 'translucent-windows',
+                    'windows-11-start-menu-styler', 'windows-11-notification-center-styler', 'windows-11-settings-styler'
+        $found = @($oledMods | Where-Object { Test-Path "HKLM:\SOFTWARE\Windhawk\Engine\Mods\$_" })
+        if ($found) { Write-Warning "The OLED theme looks installed on this PC (Windhawk mods: $($found -join ', '))." }
+        $go = Read-Host 'This will apply Pitch Black Theme, continue (y/N)'
+    } else {
+        $go = Read-Host 'This will undo Pitch Black Theme, continue (y/N)'
+    }
+    if ($go -notmatch '^(y|yes)$') { Write-Host 'Cancelled. Nothing was changed.'; return }
+
+    # 1. Your account (no admin needed)
+    Write-Host "$(if ($action -eq 'apply') { 'Applying' } else { 'Undoing' }) Pitch Black Theme for your account..."
+    Invoke-Action $action 'user'
+
+    # 2. The sign-in screen needs admin: run this script again elevated, for that part only
+    Write-Host 'Asking for administrator rights for the sign-in screen...'
+    try {
+        $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "`$env:PITCH_BLACK_ACTION='$action'; irm $self | iex"
+        if ($p.ExitCode -ne 0) { Write-Warning 'The sign-in screen part failed; your account is done.' }
+    } catch {
+        Write-Warning 'No administrator rights, so the sign-in screen was left as it is; your account is done.'
+    }
+
+    # 3. Restart Windows Explorer so the change shows.
+    # Windows starts Explorer again on its own; start it only if it hasn't come back.
+    Write-Host "Restarting Windows Explorer to $(if ($action -eq 'apply') { 'apply' } else { 'undo' }) the theme..." -ForegroundColor Yellow
+    Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
+    for ($i = 0; $i -lt 10 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+
+    Write-Host 'Done. Some parts (title bars in open apps, the sign-in screen) show fully after you sign out and back in.' -ForegroundColor Green
+}
