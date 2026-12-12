@@ -23,8 +23,8 @@ It:
 | Mod | Version | Settings |
 |---|---|---|
 | Windows 11 Taskbar Styler | 1.11.2 | SimplyTransparent |
-| Windows 11 File Explorer Styler | 1.7.2 | Translucent Explorer11, effect None, entire window |
-| Translucent Windows | 1.8.2 | Background effect None; system colours, accent controls and flyout effects on |
+| Windows 11 File Explorer Styler | 1.7.2 | Installed but **disabled** (settings kept: Translucent Explorer11, effect None, entire window) |
+| Translucent Windows | 1.8.2 | Background effect None; theme background and flyout effects on; Outlook effect None |
 | Windows 11 Start Menu Styler | 1.8 | TranslucentStartMenu |
 | Windows 11 Notification Center Styler | 1.8 | TranslucentShell |
 | Windows 11 Settings Styler | 1.2.1 | OLED_variant_SystemAscent |
