@@ -29,6 +29,8 @@ It:
 | Windows 11 Notification Center Styler | 1.8 | TranslucentShell |
 | Windows 11 Settings Styler | 1.2.1 | OLED_variant_SystemAscent |
 
+Already installed? Run the same line again to update to the latest mods and settings.
+
 ## Uninstall
 
 ```powershell

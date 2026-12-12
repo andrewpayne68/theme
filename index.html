@@ -89,15 +89,31 @@
         if (-not (Test-Path $exe)) { Write-Warning 'Windhawk install failed.'; return }
     }
 
-    # 3. Stop Windhawk, copy mods, import settings
-    Write-Host 'Applying mods and settings...'
+    # 3. Stop Windhawk, copy mods, import settings.
+    # If the theme is already installed this updates it. Mod files stay loaded in running
+    # apps (so they can't be overwritten): identical files are skipped, and a changed file
+    # that's in use is renamed out of the way (*.old-*) and removed on a later run.
+    $data = Join-Path $env:ProgramData 'Windhawk'
+    if (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\windows-11-taskbar-styler') {
+        Write-Host 'Already installed: updating mods and settings...'
+    } else {
+        Write-Host 'Applying mods and settings...'
+    }
     Get-Process windhawk -ErrorAction SilentlyContinue | Stop-Process -Force
     Stop-Service Windhawk -ErrorAction SilentlyContinue
-    $data = Join-Path $env:ProgramData 'Windhawk'
     foreach ($arch in '32', '64') {
         $dst = Join-Path $data "Engine\Mods\$arch"
         New-Item -ItemType Directory -Force $dst | Out-Null
-        Copy-Item (Join-Path $tmp "Mods\$arch\*.dll") $dst -Force
+        Get-ChildItem $dst -Filter '*.old-*' | Remove-Item -Force -ErrorAction SilentlyContinue
+        foreach ($dll in Get-ChildItem (Join-Path $tmp "Mods\$arch") -Filter *.dll) {
+            $to = Join-Path $dst $dll.Name
+            if (Test-Path $to) {
+                if ((Get-FileHash $to).Hash -eq (Get-FileHash $dll.FullName).Hash) { continue }
+                try { Remove-Item $to -Force }
+                catch { Rename-Item $to "$($dll.Name).old-$([guid]::NewGuid().ToString('N'))" }
+            }
+            Copy-Item $dll.FullName $to -Force
+        }
     }
     $src = Join-Path $data 'ModsSource'
     New-Item -ItemType Directory -Force $src | Out-Null
