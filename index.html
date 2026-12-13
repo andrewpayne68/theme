@@ -1,6 +1,7 @@
 # OLED Black Windows Theme for Windows 11 (26H2)
 # Usage (PowerShell):  irm https://andrewpayne68.github.io/theme | iex
 # Uninstall:           irm https://andrewpayne68.github.io/theme/uninstall | iex
+# For x64 and ARM64 PCs. Run it again to update an existing install.
 # Sets dark mode, turns off Windows transparency effects, removes TranslucentTB if present, then installs Windhawk and six mods with saved settings:
 #   Taskbar Styler (SimplyTransparent), File Explorer Styler (Translucent Explorer11),
 #   Translucent Windows, Start Menu Styler (TranslucentStartMenu),
@@ -15,6 +16,13 @@
     if ($env:OLED_THEME_CONFIRMED -ne '1') {
         $answer = Read-Host 'This will install OLED Black Windows Theme for Windows 11, continue (y/N)'
         if ($answer -notmatch '^(y|yes)$') { Write-Host 'Cancelled. Nothing was changed.'; return }
+    }
+
+    # x64 and ARM64 PCs only. Read from Windows itself, so PowerShell running emulated can't hide it.
+    $arch = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
+    if ($arch -notin 'AMD64', 'ARM64') {
+        Write-Warning "This PC is $arch. The saved mods are for x64 and ARM64 only; install the mods from Windhawk's Explore page instead. Nothing was changed."
+        return
     }
 
     # The theme needs Windows' own transparency effects OFF
@@ -44,11 +52,6 @@
         return
     }
 
-    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
-        Write-Warning "This PC is $($env:PROCESSOR_ARCHITECTURE). The saved mods are for x64 only; install the mods from Windhawk's Explore page instead."
-        return
-    }
-
     $files = @(
         'windhawk-mods.reg',
         'Mods/32/translucent-windows_1.8.2_746963.dll',
@@ -67,6 +70,20 @@
         'ModsSource/windows-11-start-menu-styler.wh.cpp',
         'ModsSource/windows-11-taskbar-styler.wh.cpp'
     )
+    # ARM64 PCs also need the ARM64 builds (same file names as the x64 ones, so one settings file fits both)
+    $archDirs = '32', '64'
+    if ($arch -eq 'ARM64') {
+        $archDirs += 'arm64'
+        $files += @(
+            'Mods/arm64/translucent-windows_1.8.2_746963.dll',
+            'Mods/arm64/windhawk-mod-shim.dll',
+            'Mods/arm64/windows-11-file-explorer-styler_1.7.2_920650.dll',
+            'Mods/arm64/windows-11-notification-center-styler_1.8_671083.dll',
+            'Mods/arm64/windows-11-settings-styler_1.2.1_743545.dll',
+            'Mods/arm64/windows-11-start-menu-styler_1.8_585563.dll',
+            'Mods/arm64/windows-11-taskbar-styler_1.11.2_269021.dll'
+        )
+    }
 
     # 1. Download everything to a temp folder
     $tmp = Join-Path $env:TEMP ('windhawk-theme-' + [guid]::NewGuid())
@@ -101,11 +118,11 @@
     }
     Get-Process windhawk -ErrorAction SilentlyContinue | Stop-Process -Force
     Stop-Service Windhawk -ErrorAction SilentlyContinue
-    foreach ($arch in '32', '64') {
-        $dst = Join-Path $data "Engine\Mods\$arch"
+    foreach ($dir in $archDirs) {
+        $dst = Join-Path $data "Engine\Mods\$dir"
         New-Item -ItemType Directory -Force $dst | Out-Null
         Get-ChildItem $dst -Filter '*.old-*' | Remove-Item -Force -ErrorAction SilentlyContinue
-        foreach ($dll in Get-ChildItem (Join-Path $tmp "Mods\$arch") -Filter *.dll) {
+        foreach ($dll in Get-ChildItem (Join-Path $tmp "Mods\$dir") -Filter *.dll) {
             $to = Join-Path $dst $dll.Name
             if (Test-Path $to) {
                 if ((Get-FileHash $to).Hash -eq (Get-FileHash $dll.FullName).Hash) { continue }

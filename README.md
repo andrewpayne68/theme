@@ -6,7 +6,7 @@ A true-black (OLED) look for Windows 11 26H2, built on [Windhawk](https://windha
 
 ## Install
 
-Run in PowerShell (x64 PCs):
+Run in PowerShell (x64 and ARM64 PCs):
 
 ```powershell
 irm https://andrewpayne68.github.io/theme | iex
