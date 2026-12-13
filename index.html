@@ -25,6 +25,27 @@
         return
     }
 
+    # Optional wallpaper, asked once (not again in the admin window).
+    # Wallpaper is per user, so it's set before elevating.
+    if ($env:OLED_THEME_CONFIRMED -ne '1') {
+        $wp = Read-Host 'Replace current wallpaper to Black Windows (y/N)'
+        if ($wp -match '^(y|yes)$') {
+            $wpDir = Join-Path $env:LOCALAPPDATA 'OLEDBlackTheme'
+            New-Item -ItemType Directory -Force $wpDir | Out-Null
+            $wpFile = Join-Path $wpDir 'black-windows.png'
+            Invoke-WebRequest -UseBasicParsing "$base/wallpaper/black-windows.png" -OutFile $wpFile
+            Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name WallpaperStyle -Value '10'   # Fill
+            Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name TileWallpaper -Value '0'
+            Set-ItemProperty 'HKCU:\Control Panel\Colors' -Name Background -Value '0 0 0'     # black behind it
+            $wpKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers'
+            if (Test-Path $wpKey) { Set-ItemProperty $wpKey -Name BackgroundType -Value 0 -Type DWord }   # Picture (not slideshow/Spotlight)
+            Add-Type -Namespace OledBlackTheme -Name Desktop -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SystemParametersInfo(int action, int param, string value, int flags);'
+            # SPI_SETDESKWALLPAPER, save to the profile and tell running apps
+            if ([OledBlackTheme.Desktop]::SystemParametersInfo(0x14, 0, $wpFile, 3)) { Write-Host 'Wallpaper set to Black Windows.' }
+            else { Write-Warning 'Setting the wallpaper failed; the theme install carries on.' }
+        }
+    }
+
     # The theme needs Windows' own transparency effects OFF
     # (Settings > Personalisation > Colours > Transparency effects).
     # Done before elevating so it applies to the signed-in user.

@@ -14,6 +14,7 @@ irm https://andrewpayne68.github.io/theme | iex
 
 It:
 
+1. Offers to replace your wallpaper with **Black Windows** ([wallpaper/black-windows.png](wallpaper/black-windows.png)): answer `y` to use it, anything else keeps your current wallpaper.
 1. Sets Windows and apps to **Dark** mode, and turns **off** Windows transparency effects (Settings → Personalisation → Colours). The theme only works with transparency effects off.
 2. Uninstalls **TranslucentTB** (Microsoft Store) if it's installed, because it conflicts with the taskbar transparency.
 3. Asks for admin rights.
