@@ -156,8 +156,28 @@
     $src = Join-Path $data 'ModsSource'
     New-Item -ItemType Directory -Force $src | Out-Null
     Copy-Item (Join-Path $tmp 'ModsSource\*.wh.cpp') $src -Force
-    $reg = Start-Process reg.exe -ArgumentList 'import', "`"$(Join-Path $tmp 'windhawk-mods.reg')`"" -Wait -PassThru -WindowStyle Hidden
-    if ($reg.ExitCode -ne 0) { Write-Warning 'Importing settings failed.'; return }
+    # Importing a .reg only adds and overwrites values, so settings removed since an earlier
+    # install would stay behind. Clear the keys of the mods in the file first (other mods are
+    # left alone), keeping a copy to put back if the import fails.
+    $regFile = Join-Path $tmp 'windhawk-mods.reg'
+    $modIds = Get-Content $regFile | ForEach-Object {
+        if ($_ -match '^\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Windhawk\\Engine\\Mods\\([^\\\]]+)\]$') { $Matches[1] }
+    }
+    $saved = Join-Path $tmp 'mods-before.reg'
+    if (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods') {
+        $exp = Start-Process reg.exe -ArgumentList 'export', 'HKLM\SOFTWARE\Windhawk\Engine\Mods', "`"$saved`"", '/y' -Wait -PassThru -WindowStyle Hidden
+        if ($exp.ExitCode -eq 0) {
+            foreach ($id in $modIds) {
+                $key = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\$id"
+                if (Test-Path $key) { Remove-Item $key -Recurse -Force }
+            }
+        }
+    }
+    $reg = Start-Process reg.exe -ArgumentList 'import', "`"$regFile`"" -Wait -PassThru -WindowStyle Hidden
+    if ($reg.ExitCode -ne 0) {
+        if (Test-Path $saved) { Start-Process reg.exe -ArgumentList 'import', "`"$saved`"" -Wait -WindowStyle Hidden }
+        Write-Warning 'Importing settings failed.'; return
+    }
 
     # 4. Start Windhawk. The service applies the mods; only the tray icon is started,
     # not the Windhawk window (open it from the tray or Start menu when needed).
