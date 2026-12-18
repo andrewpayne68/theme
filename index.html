@@ -12,12 +12,6 @@
     $ProgressPreference = 'SilentlyContinue'
     $base = 'https://andrewpayne68.github.io/theme'
 
-    # Confirm first. The elevated relaunch sets OLED_THEME_CONFIRMED so it isn't asked twice.
-    if ($env:OLED_THEME_CONFIRMED -ne '1') {
-        $answer = Read-Host 'This will install OLED Black Windows Theme for Windows 11, continue (y/N)'
-        if ($answer -notmatch '^(y|yes)$') { Write-Host 'Cancelled. Nothing was changed.'; return }
-    }
-
     # x64 and ARM64 PCs only. Read from Windows itself, so PowerShell running emulated can't hide it.
     $arch = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
     if ($arch -notin 'AMD64', 'ARM64') {
@@ -25,9 +19,30 @@
         return
     }
 
-    # Optional wallpaper, asked once (not again in the admin window).
-    # Wallpaper is per user, so it's set before elevating.
+    # Ask first. If the theme is already installed, choose between updating the settings only
+    # and reinstalling the whole theme. The elevated relaunch passes the answer on in
+    # OLED_THEME_CONFIRMED / OLED_THEME_MODE so nothing is asked twice.
+    $mode = $env:OLED_THEME_MODE   # 'settings' or 'full'
     if ($env:OLED_THEME_CONFIRMED -ne '1') {
+        $installed = (Test-Path "$env:ProgramFiles\Windhawk\windhawk.exe") -and
+                     (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\windows-11-taskbar-styler')
+        if ($installed) {
+            Write-Host 'OLED Black Windows Theme for Windows 11 is already installed.'
+            $answer = Read-Host 'Update the settings only (S), or reinstall the theme (R)? Anything else cancels'
+            if ($answer -match '^(s|settings)$') { $mode = 'settings' }
+            elseif ($answer -match '^(r|reinstall)$') { $mode = 'full' }
+            else { Write-Host 'Cancelled. Nothing was changed.'; return }
+        } else {
+            $answer = Read-Host 'This will install OLED Black Windows Theme for Windows 11, continue (y/N)'
+            if ($answer -notmatch '^(y|yes)$') { Write-Host 'Cancelled. Nothing was changed.'; return }
+            $mode = 'full'
+        }
+    }
+    if ($mode -ne 'settings') { $mode = 'full' }
+
+    # Optional wallpaper, asked once (not again in the admin window), and not for a settings-only update.
+    # Wallpaper is per user, so it's set before elevating.
+    if ($env:OLED_THEME_CONFIRMED -ne '1' -and $mode -eq 'full') {
         $wp = Read-Host 'Replace current wallpaper to Black Windows (y/N)'
         if ($wp -match '^(y|yes)$') {
             $wpDir = Join-Path $env:LOCALAPPDATA 'OLEDBlackTheme'
@@ -46,30 +61,31 @@
         }
     }
 
-    # The theme needs Windows' own transparency effects OFF
-    # (Settings > Personalisation > Colours > Transparency effects).
-    # Done before elevating so it applies to the signed-in user.
-    $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
-    Set-ItemProperty $personalize -Name EnableTransparency -Value 0 -Type DWord
+    # Windows settings the theme needs (full install/reinstall only). Done before elevating so
+    # they apply to the signed-in user.
+    if ($mode -eq 'full') {
+        # Windows' own transparency effects OFF (Settings > Personalisation > Colours > Transparency effects)
+        $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+        Set-ItemProperty $personalize -Name EnableTransparency -Value 0 -Type DWord
 
-    # Dark mode for Windows and apps (Settings > Personalisation > Colours > Choose your mode: Dark)
-    Set-ItemProperty $personalize -Name SystemUsesLightTheme -Value 0 -Type DWord
-    Set-ItemProperty $personalize -Name AppsUseLightTheme -Value 0 -Type DWord
+        # Dark mode for Windows and apps (Settings > Personalisation > Colours > Choose your mode: Dark)
+        Set-ItemProperty $personalize -Name SystemUsesLightTheme -Value 0 -Type DWord
+        Set-ItemProperty $personalize -Name AppsUseLightTheme -Value 0 -Type DWord
 
-    # TranslucentTB (Microsoft Store) conflicts with the Taskbar Styler: uninstall it.
-    # Done before elevating so it removes the signed-in user's copy.
-    $ttb = Get-AppxPackage -Name '*TranslucentTB*' -ErrorAction SilentlyContinue
-    if ($ttb) {
-        Write-Host 'Removing TranslucentTB (conflicts with taskbar transparency)...'
-        Get-Process TranslucentTB -ErrorAction SilentlyContinue | Stop-Process -Force
-        $ttb | Remove-AppxPackage
+        # TranslucentTB (Microsoft Store) conflicts with the Taskbar Styler: uninstall it.
+        $ttb = Get-AppxPackage -Name '*TranslucentTB*' -ErrorAction SilentlyContinue
+        if ($ttb) {
+            Write-Host 'Removing TranslucentTB (conflicts with taskbar transparency)...'
+            Get-Process TranslucentTB -ErrorAction SilentlyContinue | Stop-Process -Force
+            $ttb | Remove-AppxPackage
+        }
     }
 
     # Relaunch elevated if needed
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $isAdmin) {
         Write-Host 'Asking for administrator rights...'
-        Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "`$env:OLED_THEME_CONFIRMED='1'; irm $base | iex"
+        Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "`$env:OLED_THEME_CONFIRMED='1'; `$env:OLED_THEME_MODE='$mode'; irm $base | iex"
         return
     }
 
@@ -106,13 +122,30 @@
         )
     }
 
-    # 1. Download everything to a temp folder
+    # 1. Download to a temp folder. A settings-only update needs just the settings file, unless
+    # this PC's mod files don't match it (a mod was updated since the PC was set up): then reinstall.
     $tmp = Join-Path $env:TEMP ('windhawk-theme-' + [guid]::NewGuid())
-    Write-Host 'Downloading theme files...'
-    foreach ($f in $files) {
-        $out = Join-Path $tmp ($f -replace '/', '\')
-        New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
-        Invoke-WebRequest -UseBasicParsing "$base/$f" -OutFile $out
+    $data = Join-Path $env:ProgramData 'Windhawk'
+    if ($mode -eq 'settings') {
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        $out = Join-Path $tmp 'windhawk-mods.reg'
+        Invoke-WebRequest -UseBasicParsing "$base/windhawk-mods.reg" -OutFile $out
+        $modDir = Join-Path $data "Engine\Mods\$(if ($arch -eq 'ARM64') { 'arm64' } else { '64' })"
+        $missing = @(Get-Content $out | ForEach-Object {
+            if ($_ -match '^"LibraryFileName"="(.+)"$' -and -not (Test-Path (Join-Path $modDir $Matches[1]))) { $Matches[1] }
+        })
+        if ($missing) {
+            Write-Host 'The mods themselves have been updated since this PC was set up, so reinstalling the theme instead...' -ForegroundColor Yellow
+            $mode = 'full'
+        }
+    }
+    if ($mode -eq 'full') {
+        Write-Host 'Downloading theme files...'
+        foreach ($f in $files) {
+            $out = Join-Path $tmp ($f -replace '/', '\')
+            New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+            Invoke-WebRequest -UseBasicParsing "$base/$f" -OutFile $out
+        }
     }
 
     # 2. Install Windhawk if missing
@@ -131,31 +164,34 @@
     # If the theme is already installed this updates it. Mod files stay loaded in running
     # apps (so they can't be overwritten): identical files are skipped, and a changed file
     # that's in use is renamed out of the way (*.old-*) and removed on a later run.
-    $data = Join-Path $env:ProgramData 'Windhawk'
-    if (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\windows-11-taskbar-styler') {
+    if ($mode -eq 'settings') {
+        Write-Host 'Updating settings...'
+    } elseif (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\windows-11-taskbar-styler') {
         Write-Host 'Already installed: updating mods and settings...'
     } else {
         Write-Host 'Applying mods and settings...'
     }
     Get-Process windhawk -ErrorAction SilentlyContinue | Stop-Process -Force
     Stop-Service Windhawk -ErrorAction SilentlyContinue
-    foreach ($dir in $archDirs) {
-        $dst = Join-Path $data "Engine\Mods\$dir"
-        New-Item -ItemType Directory -Force $dst | Out-Null
-        Get-ChildItem $dst -Filter '*.old-*' | Remove-Item -Force -ErrorAction SilentlyContinue
-        foreach ($dll in Get-ChildItem (Join-Path $tmp "Mods\$dir") -Filter *.dll) {
-            $to = Join-Path $dst $dll.Name
-            if (Test-Path $to) {
-                if ((Get-FileHash $to).Hash -eq (Get-FileHash $dll.FullName).Hash) { continue }
-                try { Remove-Item $to -Force }
-                catch { Rename-Item $to "$($dll.Name).old-$([guid]::NewGuid().ToString('N'))" }
+    if ($mode -eq 'full') {
+        foreach ($dir in $archDirs) {
+            $dst = Join-Path $data "Engine\Mods\$dir"
+            New-Item -ItemType Directory -Force $dst | Out-Null
+            Get-ChildItem $dst -Filter '*.old-*' | Remove-Item -Force -ErrorAction SilentlyContinue
+            foreach ($dll in Get-ChildItem (Join-Path $tmp "Mods\$dir") -Filter *.dll) {
+                $to = Join-Path $dst $dll.Name
+                if (Test-Path $to) {
+                    if ((Get-FileHash $to).Hash -eq (Get-FileHash $dll.FullName).Hash) { continue }
+                    try { Remove-Item $to -Force }
+                    catch { Rename-Item $to "$($dll.Name).old-$([guid]::NewGuid().ToString('N'))" }
+                }
+                Copy-Item $dll.FullName $to -Force
             }
-            Copy-Item $dll.FullName $to -Force
         }
+        $src = Join-Path $data 'ModsSource'
+        New-Item -ItemType Directory -Force $src | Out-Null
+        Copy-Item (Join-Path $tmp 'ModsSource\*.wh.cpp') $src -Force
     }
-    $src = Join-Path $data 'ModsSource'
-    New-Item -ItemType Directory -Force $src | Out-Null
-    Copy-Item (Join-Path $tmp 'ModsSource\*.wh.cpp') $src -Force
     # Importing a .reg only adds and overwrites values, so settings removed since an earlier
     # install would stay behind. Clear the keys of the mods in the file first (other mods are
     # left alone), keeping a copy to put back if the import fails.
